@@ -1,0 +1,12 @@
+{
+  "name": "modular-laravel",
+  "owner": { "name": "Backend team" },
+  "metadata": { "description": "Claude Code plugins for modular Laravel backends." },
+  "plugins": [
+    {
+      "name": "modular-laravel-backend",
+      "source": "./plugins/modular-laravel-backend",
+      "description": "Skills, hooks and subagents for modular Laravel projects."
+    }
+  ]
+}

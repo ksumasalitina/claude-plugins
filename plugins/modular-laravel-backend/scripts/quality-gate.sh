@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# Stop: before Claude may say "done", lint and test what changed. On failure exit 2 so Claude keeps
+# working and fixes it.
+#   Lint  (changed PHP files): php -l, pint --test, phpstan/larastan if configured.
+#   Tests: php artisan test for the touched modules/*/Tests (whole Modules suite if files outside
+#          modules/ changed).
+# Per-repo overrides (e.g. "env" in .claude/settings.json), these also work outside Laravel repos:
+#   MODULAR_LARAVEL_LINT_CMD / MODULAR_LARAVEL_TEST_CMD   replace the default lint / test command
+#   MODULAR_LARAVEL_LINT=0 / MODULAR_LARAVEL_TESTS=0 / MODULAR_LARAVEL_PHPSTAN=0   switch a step off
+set -uo pipefail
+source "$(dirname "$0")/lib.sh"
+
+input="$(cat)"
+
+# Never loop: if we already blocked once this turn, let Claude stop.
+[[ "$(jq -r '.stop_hook_active // false' <<<"$input")" == "true" ]] && exit 0
+
+custom="${MODULAR_LARAVEL_LINT_CMD:-}${MODULAR_LARAVEL_TEST_CMD:-}"
+is_modular_laravel || [[ -n "$custom" ]] || exit 0
+
+cd "$PROJECT_DIR" || exit 0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
+
+changed="$( { git diff --name-only HEAD 2>/dev/null; git ls-files --others --exclude-standard 2>/dev/null; } | sort -u)"
+[[ -n "$changed" ]] || exit 0
+
+php_files=()
+while IFS= read -r f; do
+  [[ -f "$f" ]] || continue
+  case "$f" in vendor/*|bootstrap/cache/*|storage/*|*.blade.php) continue ;; esac
+  php_files+=("$f")
+done < <(grep -E '\.php$' <<<"$changed")
+
+failures=""
+fail() { failures="${failures}
+### $1
+$(tail -n 40 <<<"$2")
+"; }
+
+run_step() { # $1 = label, rest = command
+  local label="$1"; shift
+  local out
+  out="$("$@" 2>&1)" || fail "$label failed ($*)" "$out"
+}
+
+# ---- Lint ----
+if [[ "${MODULAR_LARAVEL_LINT:-1}" != "0" ]]; then
+  if [[ -n "${MODULAR_LARAVEL_LINT_CMD:-}" ]]; then
+    run_step "Lint" bash -c "$MODULAR_LARAVEL_LINT_CMD"
+  elif is_modular_laravel && [[ ${#php_files[@]} -gt 0 ]]; then
+    php="$(php_cmd)"
+    if [[ -n "$php" ]]; then
+      syntax=""
+      for f in "${php_files[@]}"; do
+        # shellcheck disable=SC2086
+        o="$($php -l "$f" 2>&1)" || syntax="${syntax}${o}
+"
+      done
+      [[ -n "$syntax" ]] && fail "PHP syntax errors" "$syntax"
+    fi
+    pint="$(pint_cmd)"
+    if [[ -n "$pint" ]]; then
+      # shellcheck disable=SC2086
+      run_step "Pint (code style)" $pint --test "${php_files[@]}"
+    fi
+    if [[ "${MODULAR_LARAVEL_PHPSTAN:-1}" != "0" && -f vendor/bin/phpstan && -n "$php" ]] \
+       && ls phpstan.neon phpstan.neon.dist phpstan.dist.neon >/dev/null 2>&1; then
+      # shellcheck disable=SC2086
+      run_step "PHPStan / Larastan" $php -d memory_limit=2G vendor/bin/phpstan analyse --no-progress --error-format=raw -- "${php_files[@]}"
+    fi
+  fi
+fi
+
+# ---- Tests ----
+if [[ "${MODULAR_LARAVEL_TESTS:-1}" != "0" ]]; then
+  if [[ -n "${MODULAR_LARAVEL_TEST_CMD:-}" ]]; then
+    run_step "Tests" bash -c "$MODULAR_LARAVEL_TEST_CMD"
+  elif is_modular_laravel && [[ ${#php_files[@]} -gt 0 ]]; then
+    if ! has_modules_suite; then
+      echo "modular-laravel-backend: phpunit.xml has no 'Modules' testsuite, module tests skipped (use the module-tests skill to add it)." >&2
+    else
+      php_changed="$(printf '%s\n' "${php_files[@]}")"
+      dirs=()
+      while IFS= read -r m; do
+        [[ -n "$m" && -d "modules/$m/Tests" ]] && dirs+=("modules/$m/Tests")
+      done < <(grep -oE '^modules/[^/]+' <<<"$php_changed" | cut -d/ -f2 | sort -u)
+
+      target=""
+      if grep -qvE '^modules/' <<<"$php_changed"; then
+        target="--testsuite=Modules"   # config, routes, app/ changed -> whole suite
+      elif [[ ${#dirs[@]} -gt 0 ]]; then
+        target="${dirs[*]}"
+      fi
+      if [[ -n "$target" ]]; then
+        artisan="$(artisan_cmd)"
+        # shellcheck disable=SC2086
+        run_step "Module tests" $artisan test $target
+      fi
+    fi
+  fi
+fi
+
+if [[ -n "$failures" ]]; then
+  {
+    echo "Lint/tests failed on the files changed in this repo. Fix them before saying you're done:"
+    echo "$failures"
+  } >&2
+  exit 2
+fi
+exit 0
