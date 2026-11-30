@@ -11,5 +11,7 @@
     "filament",
     "pint",
     "pest"
-  ]
+  ],
+  "homepage": "https://github.com/ksumasalitina/claude-plugins",
+  "repository": "https://github.com/ksumasalitina/claude-plugins"
 }
