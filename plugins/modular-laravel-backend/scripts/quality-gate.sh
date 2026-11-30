@@ -43,6 +43,27 @@ run_step() { # $1 = label, rest = command
   out="$("$@" 2>&1)" || fail "$label failed ($*)" "$out"
 }
 
+# Like run_step, but an empty test run (PHPUnit "No tests executed!", Pest "No tests found.",
+# missing test directory) is not a failure: there is simply nothing to run yet.
+run_tests() {
+  local label="$1"; shift
+  local out
+  out="$("$@" 2>&1)" && return 0
+  grep -qiE 'No tests (executed|found)|Test (directory|file) .* not found' <<<"$out" \
+    && ! grep -qiE '(^|[^a-z])(failures?|errors?):|FAILED|Tests:.*failed' <<<"$out" && return 0
+  fail "$label failed ($*)" "$out"
+}
+
+# True when any of the given directories contains at least one test file.
+has_test_files() {
+  local d
+  for d in "$@"; do
+    [[ -d "$d" ]] || continue
+    [[ -n "$(find "$d" -type f -name '*Test.php' -print -quit 2>/dev/null)" ]] && return 0
+  done
+  return 1
+}
+
 # ---- Lint ----
 if [[ "${MODULAR_LARAVEL_LINT:-1}" != "0" ]]; then
   if [[ -n "${MODULAR_LARAVEL_LINT_CMD:-}" ]]; then
@@ -74,7 +95,7 @@ fi
 # ---- Tests ----
 if [[ "${MODULAR_LARAVEL_TESTS:-1}" != "0" ]]; then
   if [[ -n "${MODULAR_LARAVEL_TEST_CMD:-}" ]]; then
-    run_step "Tests" bash -c "$MODULAR_LARAVEL_TEST_CMD"
+    run_tests "Tests" bash -c "$MODULAR_LARAVEL_TEST_CMD"
   elif is_modular_laravel && [[ ${#php_files[@]} -gt 0 ]]; then
     if ! has_modules_suite; then
       echo "modular-laravel-backend: phpunit.xml has no 'Modules' testsuite, module tests skipped (use the module-tests skill to add it)." >&2
@@ -82,19 +103,21 @@ if [[ "${MODULAR_LARAVEL_TESTS:-1}" != "0" ]]; then
       php_changed="$(printf '%s\n' "${php_files[@]}")"
       dirs=()
       while IFS= read -r m; do
-        [[ -n "$m" && -d "modules/$m/Tests" ]] && dirs+=("modules/$m/Tests")
+        # Only modules that actually have tests; an empty Tests/ dir makes the runner exit non-zero.
+        has_test_files "modules/$m/Tests" && dirs+=("modules/$m/Tests")
       done < <(grep -oE '^modules/[^/]+' <<<"$php_changed" | cut -d/ -f2 | sort -u)
 
       target=""
       if grep -qvE '^modules/' <<<"$php_changed"; then
-        target="--testsuite=Modules"   # config, routes, app/ changed -> whole suite
+        # config, routes, app/ changed -> whole suite, if there is anything in it
+        has_test_files modules/*/Tests && target="--testsuite=Modules"
       elif [[ ${#dirs[@]} -gt 0 ]]; then
         target="${dirs[*]}"
       fi
       if [[ -n "$target" ]]; then
         artisan="$(artisan_cmd)"
         # shellcheck disable=SC2086
-        run_step "Module tests" $artisan test $target
+        run_tests "Module tests" $artisan test $target
       fi
     fi
   fi
