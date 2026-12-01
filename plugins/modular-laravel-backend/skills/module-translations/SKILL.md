@@ -6,14 +6,14 @@ description: Add, update or audit translation strings in modular Laravel modules
 # Module translations (en + nl)
 
 ## Where strings live
-- `modules/{M}/Lang/V1/{en,nl}/*.php` (often `fields.php`, `filament.php`, `enum.php`, `messages.php`). Themes have their own `Lang` folders (dotFinance `themes/*`).
+- `modules/{M}/Lang/V1/{en,nl}/*.php` (often `fields.php`, `filament.php`, `enum.php`, `messages.php`). Themes may have their own `Lang` folders (e.g. `themes/*`).
 - Namespace: `v{version}.{alias}` where alias is from `module.json`. So `modules/Order/Lang/V1/en/enum.php` key `status.paid` is `__('v1.order::enum.status.paid')`.
 - Confirm the namespace in this project by grepping an existing usage: `grep -rn "__('v1\." modules/{M} | head`.
 
 ## Rules
 - Every key added to `en` gets the same key in `nl` in the same change. Write a real Dutch translation; if unsure of domain wording, add it and list those keys to the user for review.
 - Keep the same nesting and key order in both files. Files start with `declare(strict_types=1);` and `return [ ... ];`.
-- Enum labels: follow the project's convention (dotFinance: `v1.{alias}::enum.{short}.{value}` for `CleanEnum`). Grep a similar enum before inventing keys.
+- Enum labels: follow the project's convention (e.g. `v1.{alias}::enum.{short}.{value}` for `CleanEnum`). Grep a similar enum before inventing keys.
 - Never hardcode user-facing strings in Filament, Blade, Livewire or API messages.
 
 ## Audit missing keys

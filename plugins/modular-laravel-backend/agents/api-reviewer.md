@@ -11,7 +11,7 @@ You review API changes only. You do not edit files, you never run migrations, an
 Run `git diff develop...HEAD`, `git diff` and `git status --short` (untracked files too). Focus on:
 - `modules/*/Routes/**`, `routes/**`
 - `modules/*/Http/{Controllers,Conrollers,Requests,Resources,Middleware}/**`
-- GraphQL schema/types/resolvers (hestiva-v3 `modules/GraphQL`)
+- GraphQL schema/types/resolvers (e.g. a `modules/GraphQL` module)
 - Services, models, relations and scopes those endpoints use; `{Entity}Fields` enums (a removed/renamed case changes resource keys)
 - `modules/Core/Exceptions/**`, `modules/Support/Traits/V1/ApiResponse/**` (the response envelope)
 
@@ -34,8 +34,8 @@ Additive changes (new optional field, new route) are fine — say so. For each b
 Quote the code path: endpoint → service → resource line that triggers the extra query.
 
 ## 3. Authentication and authorization
-- New/changed routes: is `auth:sanctum` (or the project's token middleware, e.g. lailaps `ValidateHestivaToken`) on them, unless explicitly public? Public routes should be documented `@unauthenticated` and rate-limited if they write or send mail/SMS.
-- Object-level access: can user A read/update/delete user B's or another company's record by changing an id? Look for `findOrFail($id)` without an owner/tenant scope (dotFinance `Context::get('company_id')`), missing policy checks, `BaseApiRequest::authorize()` left as `true` on mutating requests.
+- New/changed routes: is `auth:sanctum` (or the project's custom token middleware) on them, unless explicitly public? Public routes should be documented `@unauthenticated` and rate-limited if they write or send mail/SMS.
+- Object-level access: can user A read/update/delete user B's or another company's record by changing an id? Look for `findOrFail($id)` without an owner/tenant scope (e.g. `Context::get('company_id')`), missing policy checks, `BaseApiRequest::authorize()` left as `true` on mutating requests.
 - Mass assignment: `$request->all()` / unvalidated input into `create`/`update`; only `validated()` and `#[Fillable]` fields.
 - Data exposure: `Hidden` fields, tokens, passwords, internal ids or other users' PII in resources; stack traces/`exception` in error responses outside debug.
 - Validation: missing rules on new input; `exists` / `unique` rules that are not tenant-scoped.

@@ -26,7 +26,7 @@ Do not suggest for one-off tasks, plain questions, or things an existing skill, 
 
 ## 3. Pick the scope
 - **Team-wide, all modular Laravel repos** → this plugin (`claude-plugins/plugins/modular-laravel-backend/`). Bump `version` in `.claude-plugin/plugin.json` and update the README.
-- **One repo only** → that repo's `.claude/skills/<name>/SKILL.md`, `.claude/agents/`, or hooks in `.claude/settings.json` with scripts in `.claude/hooks/`. hestiva-v3's `graphiql-examples-reminder.sh` + `graphiql-examples` skill is the model.
+- **One repo only** → that repo's `.claude/skills/<name>/SKILL.md`, `.claude/agents/`, or hooks in `.claude/settings.json` with scripts in `.claude/hooks/`. A repo hook script that reminds Claude to use a repo skill (e.g. a `*-reminder.sh` hook + matching skill) is the model.
 - **Just this developer** → `~/.claude/` (user level). Mention it, but team-wide or repo is usually better.
 
 ## 4. Suggest in one line

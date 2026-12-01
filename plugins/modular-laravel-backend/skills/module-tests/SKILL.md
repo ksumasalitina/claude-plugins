@@ -14,10 +14,10 @@ In `phpunit.xml`, inside `<testsuites>`, there must be:
     <directory>modules/*/Tests</directory>
 </testsuite>
 ```
-(This is how hestiva-v3 and lailaps already do it.) If missing, add it and tell the user.
+If missing, add it and tell the user.
 
 Also check:
-- A base test case exists, e.g. `modules/Base/Tests/BaseTestCase.php` + `CreatesApplication.php` (lailaps, hestiva-v3). If the project has no working base (dotFinance's only test references a missing `Tests\TestCase`), create `modules/Base/Tests/BaseTestCase.php` extending `Illuminate\Foundation\Testing\TestCase` with `CreatesApplication`, copied from lailaps, and confirm with the user.
+- A base test case exists, e.g. `modules/Base/Tests/BaseTestCase.php` + `CreatesApplication.php`. If the project has no working base (e.g. tests reference a missing `Tests\TestCase`), create `modules/Base/Tests/BaseTestCase.php` extending `Illuminate\Foundation\Testing\TestCase` with `CreatesApplication`, copied from another team project if available, and confirm with the user.
 - Testing DB: `phpunit.xml` `<env name="DB_CONNECTION" .../>`. Do not open `.env*` files; if the DB setup is unclear, ask.
 - Framework: Pest if `pestphp/pest` is in `composer.json` (then `tests/Pest.php` or `uses(BaseTestCase::class)` per file), otherwise PHPUnit classes. Do not add Pest to a PHPUnit project without asking (no new dependencies without approval).
 

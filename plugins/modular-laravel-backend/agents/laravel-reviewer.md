@@ -12,7 +12,7 @@ Run `git diff develop...HEAD` plus `git diff` and `git status --short` (untracke
 
 ## What to check (in order of importance)
 1. **Correctness**: logic errors, null handling, wrong relation/scope, missing `await`-style side effects (jobs dispatched, events fired), broken route or panel registration.
-2. **Data safety and access**: tenant scoping (e.g. `Context::get('company_id')` in dotFinance), policies for new entities/Filament resources, mass-assignment (only `#[Fillable]` fields), unauthenticated routes, raw SQL with user input.
+2. **Data safety and access**: tenant scoping (e.g. `Context::get('company_id')` in multi-tenant projects), policies for new entities/Filament resources, mass-assignment (only `#[Fillable]` fields), unauthenticated routes, raw SQL with user input.
 3. **Performance**: N+1 queries in Filament tables, resources and API responses (missing `with()`), queries inside loops, missing indexes for new foreign keys / filtered columns.
 4. **Team conventions**
    - `declare(strict_types=1);` on every PHP file; strict comparisons.

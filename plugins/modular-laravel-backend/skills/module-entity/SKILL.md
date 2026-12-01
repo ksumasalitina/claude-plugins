@@ -10,7 +10,7 @@ Every model lives in `modules/{M}/Entities/V1/{Entity}/` with:
 - `{Entity}Fields.php` — backed string enum, **values = column names**, `use WithModelInfo;`
 - `{Entity}Relations.php` — trait with relation methods (some projects also split `Scopes.php` / `{Entity}Modifiers.php`; follow the neighbour entity).
 
-Before writing, open one existing entity in the same project and copy its exact imports and style. dotFinance, for example, also uses a `Cast` attribute and `Scopes.php`.
+Before writing, open one existing entity in the same project and copy its exact imports and style. Some projects, for example, also use a `Cast` attribute and `Scopes.php`.
 
 ## Fields enum
 ```php

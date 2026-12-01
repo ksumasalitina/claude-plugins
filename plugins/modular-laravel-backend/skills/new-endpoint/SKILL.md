@@ -6,7 +6,7 @@ description: Add or change a REST API endpoint in a modular Laravel project the 
 # A new API endpoint, the team way
 
 ## 1. Study the project first
-Every repo is slightly different (lailaps uses `Http/Controllers/V1/API`, tanaruz-new uses `Http/Conrollers/V1/API/{Entity}` with that typo). **Copy the nearest neighbour, not this file.** Before writing, open:
+Every repo is slightly different (e.g. `Http/Controllers/V1/API` in one, `Http/Conrollers/V1/API/{Entity}` with that typo in another). **Copy the nearest neighbour, not this file.** Before writing, open:
 - An existing API module: `modules/{M}/Routes/api.php` → it `require`s `Routes/API/V1/routes.php`.
 - One controller extending `Modules\Base\Http\Controllers\V1\BaseAPIController\BaseAPIController`.
 - One request extending `Modules\Base\Http\Requests\V1\Api\BaseApiRequest\BaseApiRequest`.
@@ -18,7 +18,7 @@ Every repo is slightly different (lailaps uses `Http/Controllers/V1/API`, tanaru
 ## 2. Contract first
 Write down, and confirm with the developer if anything is unclear:
 - Method + path: `/{prefix}/v1/{resource}` (plural kebab-case nouns), route name `api.v1.{module}.{action}`.
-- Who may call it: public (`@unauthenticated`), `auth:sanctum`, or a custom middleware (lailaps `ValidateHestivaToken`). Who may act on *which record* (policy / tenant scope).
+- Who may call it: public (`@unauthenticated`), `auth:sanctum`, or a custom token middleware. Who may act on *which record* (policy / tenant scope).
 - Request fields with rules; response fields; status codes (200, 201, 204, 401, 403, 404, 422).
 - Is this a **change** to an existing endpoint? Then it must stay backward compatible: add optional fields, never rename/remove fields or change types/status codes in `V1`. A breaking change means a new route version (`v2`) — ask first.
 
@@ -27,7 +27,7 @@ Write down, and confirm with the developer if anything is unclear:
 2. **FormRequest** `modules/{M}/Http/Requests/V1/API/{Action}{Entity}Request.php` extends `BaseApiRequest`.
    - `rules()` keys from the Fields enum where it maps to a column: `{Entity}Fields::Name->attribute() => ['required', 'string', 'max:255']`. Use `Rule::exists(OtherFields::table(), …)` / `Rule::unique(...)->ignore(...)`, `Rule::enum(...)`.
    - `authorize()`: `BaseApiRequest` returns `true`; override it (or call `$this->authorize()` / `Gate` in the controller) when the user must own or be allowed to touch the record.
-   - lailaps/tanaruz use `spatie/laravel-data`: if neighbours do `use WithData;` + a Data object, follow that.
+   - Some projects use `spatie/laravel-data`: if neighbours do `use WithData;` + a Data object, follow that.
 3. **Service** method in the module's `Services/V1` (bound via `Contracts/V1/Services` in the module ServiceProvider), called through the module helper (`boatService()`) if neighbours use one. Keep business logic and queries out of the controller. Eager-load what the resource prints (`->with([...])`) — no N+1.
 4. **Resource** `modules/{M}/Http/Resources/API/V1/{Entity}/{Entity}Resource.php` extends `BaseAPIResource`; keys via `{Entity}Fields::X->attribute()`. Never return a model directly; never expose `Hidden` fields. Relations with `whenLoaded`. Collections: `{Entity}Collection` (pagination via `Support/Http/Resources/API/V1/PaginateCollection` if present).
 5. **Controller** `modules/{M}/Http/Controllers/V1/API/{Entity}/{Entity}Controller.php` (match the neighbour folder) extends `BaseAPIController`, thin, typed request in the signature, responds only through the trait:

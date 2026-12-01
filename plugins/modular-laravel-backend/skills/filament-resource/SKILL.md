@@ -6,7 +6,7 @@ description: Create or extend a Filament resource, page or widget inside a modul
 # Filament in modules
 
 ## 1. Detect the project's setup
-- Panel folder name: `ls -d modules/*/Filament/*/ | xargs -n1 basename | sort | uniq -c`. Usual names: `Admin` (hestiva-v3, lailaps), `Manager` (borgplaats, dotcms, tanaruz-new), `Company` + `Manager` (dotFinance). Ask the user which panel when there are several.
+- Panel folder name: `ls -d modules/*/Filament/*/ | xargs -n1 basename | sort | uniq -c`. Usual names: `Admin`, `Manager`, or `Company` + `Manager`. Ask the user which panel when there are several.
 - Filament major version: `composer show filament/filament` (v3 vs v4 differ in `Schema`/`Form` APIs). Copy the API from an existing resource in this repo, not from memory.
 - Base classes: many projects extend a shared base such as `Modules\Support\Filament\Resources\ProResource\ProResource`. Use it when the neighbour resources do.
 - How panels discover modules: the panel provider (search `discoverResources(` in `modules/*/Providers`) — confirm your path is covered.
@@ -29,10 +29,10 @@ modules/{M}/Filament/{Panel}/Resources/{Entity}Resource/Schema/{Entity}Schema.ph
 ],
 ```
 - Eager-load relations shown in tables (`modifyQueryUsing(fn ($q) => $q->with([...]))`) to avoid N+1.
-- Respect access: there should be a policy (`Policies/{Entity}Policy.php`) or the project's generated default. With Filament Shield (dotFinance), regenerate permissions when the user agrees.
-- Tenant-scoped projects (dotFinance): scope queries by `Context::get('company_id')` like the neighbour resources.
+- Respect access: there should be a policy (`Policies/{Entity}Policy.php`) or the project's generated default. With Filament Shield, regenerate permissions when the user agrees.
+- Tenant-scoped projects: scope queries by `Context::get('company_id')` like the neighbour resources.
 
 ## 3. Verify
 - `php artisan route:list | grep -i {entity}` shows the resource routes.
-- If the list is empty in the browser: `php artisan filament:clear-cached-components` / `permission:cache-reset` (dotFinance).
+- If the list is empty in the browser: `php artisan filament:clear-cached-components` / `permission:cache-reset` (with spatie/permission).
 - Add both en and nl strings (`module-translations`).

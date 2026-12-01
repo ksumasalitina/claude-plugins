@@ -1,6 +1,6 @@
 ---
 name: project-init
-description: Set up a new or existing Laravel repo as a modular Laravel app — nwidart modules + composer merge plugin, modules/ with Base and Support modules, Sentry, Debugbar, Pint, Pest with the Modules testsuite, Larastan, and the team .claude/settings.json. Use when the user asks to init/bootstrap/start a new project, or to bring an existing Laravel repo up to the DotSwan structure.
+description: Set up a new or existing Laravel repo as a modular Laravel app — nwidart modules + composer merge plugin, modules/ with Base and Support modules, Sentry, Debugbar, Pint, Pest with the Modules testsuite, Larastan, and the team .claude/settings.json. Use when the user asks to init/bootstrap/start a new project, or to bring an existing Laravel repo up to the team's modular structure.
 ---
 
 # Initialise a modular Laravel project
@@ -13,7 +13,7 @@ Check the working directory and classify it:
 - **Laravel, not modular**: `artisan` exists, no `modules_statuses.json`.
 - **Partly set up**: some pieces present. Check `composer.json` `require`/`require-dev` for each package below, `config/modules.php`, `modules/Base`, `pint.json`, `phpunit.xml` `Modules` suite, `phpstan.neon`.
 
-Ask for a **reference repo** to copy team files from (default `~/Work/DotSwan/lailaps`; hestiva-v3 and dotFinance also work). If it exists, mirror its `pint.json`, `modules/Base`, `modules/Support`, `phpstan.neon` rather than inventing them.
+Ask for a **reference repo** to copy team files from (an existing modular Laravel project of the team). If it exists, mirror its `pint.json`, `modules/Base`, `modules/Support`, `phpstan.neon` rather than inventing them.
 
 Show the developer a short plan: what is missing, the exact `composer require` lines, and the files you will create. Wait for a yes. Skip anything already present.
 
