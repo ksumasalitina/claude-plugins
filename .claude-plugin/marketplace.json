@@ -1,7 +1,11 @@
 {
   "name": "modular-laravel",
-  "owner": { "name": "Backend team" },
-  "metadata": { "description": "Claude Code plugins for modular Laravel backends." },
+  "owner": {
+    "name": "Backend team"
+  },
+  "metadata": {
+    "description": "Plugins for modular Laravel backends (Claude Code, Grok, Copilot, Cursor, Codex)."
+  },
   "plugins": [
     {
       "name": "modular-laravel-backend",

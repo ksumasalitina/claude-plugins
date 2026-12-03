@@ -1,0 +1,108 @@
+# Claude Code (no --agent: the plugin's hooks.json). Same answers as before the multi-agent change.
+{"name":"claude read .env denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":"/x/.env"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"claude read .env.example allowed","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Read","tool_input":{"file_path":"/x/.env.example"}}}
+{"name":"claude cat .env denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"cat .env"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"claude git push denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"git push origin main"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"claude composer require asks","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"composer require foo/bar"}},"expect":".hookSpecificOutput.permissionDecision == \"ask\""}
+{"name":"claude migrate:fresh asks","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"php artisan migrate:fresh"}},"expect":".hookSpecificOutput.permissionDecision == \"ask\""}
+{"name":"claude vendor edit denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Edit","tool_input":{"file_path":"/p/vendor/a/b.php"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"claude ls allowed","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls -la"}}}
+{"name":"claude remote mysql denied","script":"db-guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"mysql -h db.prod.example.com app"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"claude truncate via sail denied","script":"db-guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"sail mysql -e \"TRUNCATE orders\""}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"claude mcp drop denied","script":"db-guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"mcp__phpstorm__execute_sql_query","tool_input":{"query":"DROP TABLE users"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"claude migration copy drop allowed","script":"db-guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"mysql -e \"DROP DATABASE app_migration_copy\""}}}
+{"name":"claude session rules","script":"project-context.sh","input":{"hook_event_name":"SessionStart","source":"startup"},"expect":".hookSpecificOutput.additionalContext | test(\"Never read or modify .env\")"}
+{"name":"claude stop gate blocks","script":"quality-gate.sh","env":{"MODULAR_LARAVEL_TEST_CMD":"echo 1 failed; exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hook_event_name":"Stop","stop_hook_active":false},"exit":2,"stderr":"Lint/tests failed"}
+{"name":"claude stop gate no loop","script":"quality-gate.sh","env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1"},"input":{"hook_event_name":"Stop","stop_hook_active":true}}
+{"name":"claude stop gate passes","script":"quality-gate.sh","env":{"MODULAR_LARAVEL_TEST_CMD":"true","MODULAR_LARAVEL_LINT":"0"},"input":{"hook_event_name":"Stop"}}
+{"name":"claude notify quiet","script":"notify.sh","input":{"hook_event_name":"Stop"}}
+
+# Grok CLI: runs the same hooks.json, sends its own tool names and keys (sniffed by hookEventName).
+{"name":"grok shell .env denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","hookEventName":"PreToolUse","tool_name":"run_terminal_command","tool_input":{"command":"cat .env"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"grok edit by path in vendor denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","hookEventName":"PreToolUse","tool_name":"search_replace","tool_input":{"path":"vendor/a/b.php"},"cwd":"/p"},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"grok read_file target_file .env denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","hookEventName":"PreToolUse","tool_name":"read_file","tool_input":{"target_file":".env.production"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"grok composer require asks","script":"guard.sh","input":{"hook_event_name":"PreToolUse","hookEventName":"PreToolUse","tool_name":"run_terminal_command","tool_input":{"command":"composer require x/y"}},"expect":".hookSpecificOutput.permissionDecision == \"ask\""}
+{"name":"grok mcp server__tool drop denied","script":"db-guard.sh","input":{"hook_event_name":"PreToolUse","hookEventName":"PreToolUse","tool_name":"phpstorm__execute_sql_query","tool_input":{"query":"truncate table orders"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"grok stop gate blocks","script":"quality-gate.sh","env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hook_event_name":"Stop","hookEventName":"Stop"},"exit":2}
+
+# GitHub Copilot: camelCase or PascalCase events, toolArgs as a JSON string, lowercase tool names.
+{"name":"copilot bash push denied","script":"guard.sh","input":{"hook_event_name":"PreToolUse","toolName":"bash","toolArgs":"{\"command\":\"git commit -m x\"}"},"expect":".permissionDecision == \"deny\""}
+{"name":"copilot camelCase view .env denied","script":"guard.sh","input":{"hookEventName":"preToolUse","toolName":"view","toolArgs":"{\"path\":\"/p/.env\"}"},"args":["--agent","copilot"],"expect":".permissionDecision == \"deny\""}
+{"name":"copilot npm add asks","script":"guard.sh","input":{"hook_event_name":"PreToolUse","tool_name":"bash","tool_input":{"command":"npm install lodash"}},"expect":".permissionDecision == \"ask\""}
+{"name":"copilot stop gate reports only","script":"quality-gate.sh","env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"args":["--agent","copilot"],"input":{"hook_event_name":"Stop"},"stderr":"Lint/tests failed"}
+
+# Codex CLI: Claude event names, strict three-field deny, no ask, apply_patch edits.
+{"name":"codex shell array push denied","script":"guard.sh","args":["--agent","codex"],"input":{"hook_event_name":"PreToolUse","tool_name":"shell","tool_input":{"command":["bash","-lc","git push"]}},"expect":"(.hookSpecificOutput | keys) == [\"hookEventName\",\"permissionDecision\",\"permissionDecisionReason\"] and .hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"codex composer require becomes deny","script":"guard.sh","args":["--agent","codex"],"input":{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"composer require x/y"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\" and (.hookSpecificOutput.permissionDecisionReason | test(\"approval\"))"}
+{"name":"codex apply_patch on lock file denied","script":"guard.sh","args":["--agent","codex"],"input":{"hook_event_name":"PreToolUse","tool_name":"apply_patch","cwd":"/p","tool_input":{"command":"*** Begin Patch\n*** Update File: app/A.php\n@@\n*** Update File: composer.lock\n*** End Patch"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"codex apply_patch plain file allowed","script":"guard.sh","args":["--agent","codex"],"input":{"hook_event_name":"PreToolUse","tool_name":"apply_patch","cwd":"/p","tool_input":{"command":"*** Begin Patch\n*** Add File: app/B.php\n*** End Patch"}}}
+
+# Gemini CLI: BeforeTool / AfterAgent, decision + reason.
+{"name":"gemini shell .env denied","script":"guard.sh","args":["--agent","gemini"],"input":{"hook_event_name":"BeforeTool","tool_name":"run_shell_command","tool_input":{"command":"source .env"}},"expect":".decision == \"deny\" and (.reason | length > 0)"}
+{"name":"gemini write_file vendor denied","script":"guard.sh","input":{"hook_event_name":"BeforeTool","tool_name":"write_file","tool_input":{"file_path":"/p/vendor/x.php"}},"expect":".decision == \"deny\""}
+{"name":"gemini session context","script":"project-context.sh","args":["--agent","gemini"],"input":{"hook_event_name":"SessionStart"},"expect":".hookSpecificOutput.additionalContext | test(\"Team rules\")"}
+{"name":"gemini stop gate retries","script":"quality-gate.sh","args":["--agent","gemini"],"env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hook_event_name":"AfterAgent"},"expect":".decision == \"deny\""}
+
+# Cursor: one event per action, permission field, followup_message on stop.
+{"name":"cursor shell commit denied","script":"guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"beforeShellExecution","command":"git commit -am x","workspace_roots":["/p"]},"expect":".permission == \"deny\""}
+{"name":"cursor shell yarn add asks","script":"guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"beforeShellExecution","command":"yarn add left-pad","workspace_roots":["/p"]},"expect":".permission == \"ask\""}
+{"name":"cursor read .env denied","script":"guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"beforeReadFile","file_path":"/p/.env","workspace_roots":["/p"]},"expect":".permission == \"deny\""}
+{"name":"cursor mcp drop denied","script":"db-guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"beforeMCPExecution","tool_name":"execute_sql_query","tool_input":"{\"query\":\"DROP TABLE x\"}","workspace_roots":["/p"]},"expect":".permission == \"deny\""}
+{"name":"cursor stop gate followup","script":"quality-gate.sh","args":["--agent","cursor"],"env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hook_event_name":"stop","status":"completed","loop_count":0},"expect":".followup_message | test(\"Lint/tests failed\")"}
+{"name":"cursor stop gate no loop","script":"quality-gate.sh","args":["--agent","cursor"],"env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1"},"input":{"hook_event_name":"stop","loop_count":1}}
+{"name":"cursor session context","script":"project-context.sh","args":["--agent","cursor"],"input":{"hook_event_name":"sessionStart"},"expect":".additional_context | test(\"Team rules\")"}
+
+# Windsurf: pre hooks block with exit 2 and the reason on stderr.
+{"name":"windsurf read .env blocked","script":"guard.sh","args":["--agent","windsurf"],"input":{"agent_action_name":"pre_read_code","tool_info":{"file_path":"/p/.env"}},"exit":2,"stderr":"secrets"}
+{"name":"windsurf run push blocked","script":"guard.sh","args":["--agent","windsurf"],"input":{"agent_action_name":"pre_run_command","tool_info":{"command_line":"git push","cwd":"/p"}},"exit":2,"stderr":"commits or pushes"}
+{"name":"windsurf composer require blocked","script":"guard.sh","args":["--agent","windsurf"],"input":{"agent_action_name":"pre_run_command","tool_info":{"command_line":"composer require a/b"}},"exit":2,"stderr":"approval"}
+{"name":"windsurf write ok","script":"guard.sh","args":["--agent","windsurf"],"input":{"agent_action_name":"pre_write_code","tool_info":{"file_path":"/p/app/A.php"}}}
+
+# Cline: {cancel, errorMessage}; TaskStart contextModification.
+{"name":"cline execute push cancelled","script":"guard.sh","args":["--agent","cline"],"input":{"hookName":"PreToolUse","workspaceRoots":["/p"],"preToolUse":{"toolName":"execute_command","parameters":{"command":"git push"}}},"expect":".cancel == true"}
+{"name":"cline write lock cancelled","script":"guard.sh","args":["--agent","cline"],"input":{"hookName":"PreToolUse","preToolUse":{"toolName":"write_to_file","parameters":{"path":"/p/package-lock.json"}}},"expect":".cancel == true"}
+{"name":"cline task start context","script":"project-context.sh","args":["--agent","cline"],"input":{"hookName":"TaskStart","workspaceRoots":["/p"]},"expect":".contextModification | test(\"Team rules\")"}
+
+# OpenCode: the plugin sends the canonical shape and reads exit 2 + stderr.
+{"name":"opencode bash push blocked","script":"guard.sh","args":["--agent","opencode"],"input":{"hook_event_name":"PreToolUse","tool_name":"bash","tool_input":{"command":"git push"}},"exit":2,"stderr":"commits or pushes"}
+
+# Hooks for other events stay quiet.
+{"name":"guard ignores PostToolUse","script":"guard.sh","input":{"hook_event_name":"PostToolUse","tool_name":"Read","tool_input":{"file_path":"/x/.env"}}}
+{"name":"guard survives bad json","script":"guard.sh","input":"not json"}
+
+# Phase 2: Cursor plugin hooks (hooks/cursor-hooks.json) and Codex plugin hooks (hooks/codex-hooks.json).
+{"name":"cursor preToolUse composer.json edit becomes deny","script":"guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"preToolUse","tool_name":"StrReplace","tool_input":{"path":"composer.json"},"workspace_roots":["/p"]},"expect":".permission == \"deny\" and (.agent_message | test(\"approval\"))"}
+{"name":"cursor preToolUse Write lock denied","script":"guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"preToolUse","tool_name":"Write","tool_input":{"path":"/p/yarn.lock"}},"expect":".permission == \"deny\""}
+{"name":"cursor preToolUse plain edit allowed","script":"guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"preToolUse","tool_name":"StrReplace","tool_input":{"path":"app/A.php"},"workspace_roots":["/p"]}}
+{"name":"cursor mcp non-db tool ignored","script":"db-guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"beforeMCPExecution","tool_name":"create_issue","mcp_server_name":"github","tool_input":"{\"body\":\"drop table users\"}"}}
+{"name":"cursor shell remote db denied","script":"db-guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"beforeShellExecution","command":"psql -h prod.example.com app","cwd":"/p/sub","workspace_roots":["/p"]},"expect":".permission == \"deny\""}
+{"name":"cursor postToolUse non-laravel quiet","script":"pint-file.sh","args":["--agent","cursor"],"input":{"hook_event_name":"postToolUse","tool_name":"Write","tool_input":{"path":"/p/a.php"}}}
+{"name":"cursor stop notify quiet","script":"notify.sh","args":["--agent","cursor"],"input":{"hook_event_name":"stop","status":"completed","loop_count":0}}
+{"name":"codex sniffed by turn_id","script":"guard.sh","input":{"hook_event_name":"PreToolUse","turn_id":"t1","tool_name":"Bash","tool_input":{"command":"npm i lodash"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"codex session context","script":"project-context.sh","args":["--agent","codex"],"input":{"hook_event_name":"SessionStart","source":"startup","cwd":"/p"},"expect":".hookSpecificOutput.additionalContext | test(\"Team rules\")"}
+{"name":"codex stop gate blocks","script":"quality-gate.sh","args":["--agent","codex"],"env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hook_event_name":"Stop","stop_hook_active":false},"exit":2,"stderr":"Lint/tests failed"}
+{"name":"session rules have no frontmatter","script":"project-context.sh","input":{"hook_event_name":"SessionStart"},"expect":".hookSpecificOutput.additionalContext | (startswith(\"Team rules\") and (test(\"alwaysApply\") | not))"}
+
+# Phase 3: Antigravity CLI plugin hooks (hooks.json). camelCase input, JSON on every run.
+{"name":"antigravity run_command push denied","script":"guard.sh","args":["--agent","antigravity"],"input":{"hookEventName":"PreToolUse","workspacePaths":["/p"],"toolCall":{"id":"1","name":"run_command","args":{"CommandLine":"git push"}}},"expect":".decision == \"deny\" and (.reason | test(\"commits or pushes\"))"}
+{"name":"antigravity sniffed by toolCall","script":"guard.sh","input":{"hookEventName":"PreToolUse","toolCall":{"name":"read_file","args":{"Path":"/p/.env"}}},"expect":".decision == \"deny\""}
+{"name":"antigravity composer require asks","script":"guard.sh","args":["--agent","antigravity"],"input":{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"composer require a/b"}}},"expect":".decision == \"ask\""}
+{"name":"antigravity edit_file vendor denied","script":"guard.sh","args":["--agent","antigravity"],"input":{"hookEventName":"PreToolUse","workspacePaths":["/p"],"toolCall":{"name":"edit_file","args":{"Path":"vendor/x/y.php"}}},"expect":".decision == \"deny\""}
+{"name":"antigravity allowed answers {}","script":"guard.sh","args":["--agent","antigravity"],"input":{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"ls"}}},"expect":". == {}"}
+{"name":"antigravity call_mcp_tool drop denied","script":"db-guard.sh","args":["--agent","antigravity"],"input":{"hookEventName":"PreToolUse","toolCall":{"name":"call_mcp_tool","args":{"ServerName":"phpstorm","ToolName":"execute_sql_query","Arguments":{"query":"DROP TABLE users"}}}},"expect":".decision == \"deny\""}
+{"name":"antigravity eager mcp tool drop denied","script":"db-guard.sh","args":["--agent","antigravity"],"input":{"hookEventName":"PreToolUse","toolCall":{"name":"mcp_phpstorm_execute_sql_query","args":{"query":"truncate table orders"}}},"expect":".decision == \"deny\""}
+{"name":"antigravity session context","script":"project-context.sh","args":["--agent","antigravity"],"input":{"hookEventName":"SessionStart","workspacePaths":["/p"]},"expect":".injectSteps[0].systemMessage.systemMessage | test(\"Team rules\")"}
+{"name":"antigravity post edit answers {}","script":"pint-file.sh","args":["--agent","antigravity"],"input":{"hookEventName":"PostToolUse","toolCall":{"name":"edit_file","args":{"Path":"/p/a.php"}},"error":""},"expect":". == {}"}
+{"name":"antigravity stop gate continues","script":"quality-gate.sh","args":["--agent","antigravity"],"env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hookEventName":"Stop","terminationReason":"NO_TOOL_CALL","continuationActive":false},"expect":".decision == \"continue\" and (.reason | test(\"Lint/tests failed\"))"}
+{"name":"antigravity stop gate no loop","script":"quality-gate.sh","args":["--agent","antigravity"],"env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hookEventName":"Stop","terminationReason":"NO_TOOL_CALL","continuationActive":true},"expect":". == {}"}
+{"name":"antigravity stop after cancel ignored","script":"quality-gate.sh","args":["--agent","antigravity"],"env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{"hookEventName":"Stop","terminationReason":"USER_CANCELED"},"expect":". == {}"}
+{"name":"antigravity notify answers {}","script":"notify.sh","args":["--agent","antigravity"],"input":{"hookEventName":"Stop","terminationReason":"NO_TOOL_CALL"},"expect":". == {}"}
+
+# Hand-made payloads without hook_event_name (README "Testing the hook scripts"): each script assumes its own event.
+{"name":"readme read .env denied","script":"guard.sh","input":{"tool_name":"Read","tool_input":{"file_path":"/x/.env"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"readme migrate:fresh asks","script":"guard.sh","input":{"tool_name":"Bash","tool_input":{"command":"php artisan migrate:fresh"}},"expect":".hookSpecificOutput.permissionDecision == \"ask\""}
+{"name":"readme remote mysql denied","script":"db-guard.sh","input":{"tool_name":"Bash","tool_input":{"command":"mysql -h db.prod.example.com app"}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"readme truncate denied","script":"db-guard.sh","input":{"tool_name":"Bash","tool_input":{"command":"sail mysql -e \"TRUNCATE orders\""}},"expect":".hookSpecificOutput.permissionDecision == \"deny\""}
+{"name":"readme stop gate no-op","script":"quality-gate.sh","env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1"},"input":{"stop_hook_active":true}}
+{"name":"readme stop gate runs","script":"quality-gate.sh","env":{"MODULAR_LARAVEL_TEST_CMD":"exit 1","MODULAR_LARAVEL_LINT":"0"},"input":{},"exit":2}
+{"name":"guard names the agent in push message","script":"guard.sh","args":["--agent","cursor"],"input":{"hook_event_name":"beforeShellExecution","command":"git push"},"expect":".agent_message | test(\"Cursor never commits\")"}

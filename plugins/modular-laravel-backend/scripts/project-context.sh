@@ -2,21 +2,18 @@
 # SessionStart: team rules for every project, plus a fact sheet for modular Laravel apps.
 set -uo pipefail
 source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/agent.sh"
 
-cat >/dev/null  # consume stdin
-
-rules="Team rules (modular-laravel-backend plugin, enforced by hooks):
-- Never read or modify .env* files (.env.example is fine). If a value is needed, add the key to .env.example and tell the developer what to set.
-- Never git commit or push. Draft the commit message / PR description and let the developer run it.
-- Ask before adding any dependency (composer require, npm/yarn/pnpm add, editing composer.json/package.json).
-- Automation: when a request looks repeatable (same multi-step workflow again, \"always/every time/whenever/never ...\", a correction of a convention, a check that should run automatically), end your reply with one short suggestion of a skill, hook, subagent or CLAUDE.md note, following the suggest-automation skill. Suggest only; build it only after the developer says yes. At most once per topic per session."
+read_hook_input "$@"
+# The team rules live in one file, shared with the rules / AGENTS.md / GEMINI.md of other agents.
+rules="$(team_rules)"
 
 if ! is_modular_laravel; then
   if [[ -f "$PROJECT_DIR/artisan" || -z "$(ls -A "$PROJECT_DIR" 2>/dev/null | grep -v '^\.')" ]]; then
     rules="${rules}
 - This is not (yet) a modular Laravel app. To set one up, use the project-init skill."
   fi
-  jq -n --arg c "$rules" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $c}}'
+  emit_context SessionStart "$rules"
   exit 0
 fi
 cd "$PROJECT_DIR" || exit 0
@@ -40,4 +37,4 @@ modular Laravel project.
 - Conventions: declare(strict_types=1); V1 subfolders; columns via {Entity}Fields enum (->attribute(), ::table(), ::model()); en + nl translations in Lang/V1.
 - PRs target develop; conventional commit prefixes."
 
-jq -n --arg c "$ctx" '{hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $c}}'
+emit_context SessionStart "$ctx"

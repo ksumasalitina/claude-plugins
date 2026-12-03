@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/project-context.sh\" --agent cursor",
+        "timeout": 15
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/guard.sh\" --agent cursor",
+        "timeout": 10
+      },
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/db-guard.sh\" --agent cursor",
+        "timeout": 10
+      }
+    ],
+    "beforeReadFile": [
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/guard.sh\" --agent cursor",
+        "timeout": 10
+      }
+    ],
+    "beforeMCPExecution": [
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/db-guard.sh\" --agent cursor",
+        "timeout": 10
+      }
+    ],
+    "preToolUse": [
+      {
+        "matcher": "Write|StrReplace|Edit|MultiEdit|EditNotebook|Delete",
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/guard.sh\" --agent cursor",
+        "timeout": 10
+      }
+    ],
+    "postToolUse": [
+      {
+        "matcher": "Write|StrReplace|Edit|MultiEdit",
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/pint-file.sh\" --agent cursor",
+        "timeout": 60
+      }
+    ],
+    "stop": [
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/quality-gate.sh\" --agent cursor",
+        "timeout": 600
+      },
+      {
+        "command": "bash \"${CURSOR_PLUGIN_ROOT:-.}/scripts/notify.sh\" --agent cursor",
+        "timeout": 10
+      }
+    ]
+  }
+}

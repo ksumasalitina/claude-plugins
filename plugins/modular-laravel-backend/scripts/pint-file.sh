@@ -2,34 +2,38 @@
 # PostToolUse (Edit|Write|MultiEdit): format the edited PHP file with the project's pint.json.
 set -uo pipefail
 source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/agent.sh"
 
-input="$(cat)"
+read_hook_input "$@"
+hook_event_is PostToolUse || exit 0
+case "$(hook_tool)" in Edit|Write|MultiEdit) ;; *) exit 0 ;; esac
 is_modular_laravel || exit 0
-
-file="$(jq -r '.tool_input.file_path // empty' <<<"$input")"
-[[ "$file" == *.php ]] || exit 0
-[[ -f "$file" ]] || exit 0
-case "$file" in
-  */vendor/*|*/bootstrap/cache/*|*/storage/*|*.blade.php) exit 0 ;;
-esac
 
 pint="$(pint_cmd)"
 [[ -n "$pint" ]] || exit 0
 
-rel="$(rel_path "$file")"
-before="$(shasum "$file" | cut -d' ' -f1)"
-out="$(cd "$PROJECT_DIR" && $pint "$rel" 2>&1)"
-status=$?
+notes=""
+while IFS= read -r file; do
+  [[ "$file" == *.php ]] || continue
+  [[ -f "$file" ]] || continue
+  case "$file" in
+    */vendor/*|*/bootstrap/cache/*|*/storage/*|*.blade.php) continue ;;
+  esac
 
-if [[ $status -ne 0 ]]; then
-  jq -n --arg msg "pint failed on $rel (exit $status):
-$(tail -n 20 <<<"$out")" \
-    '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $msg}}'
-  exit 0
-fi
+  rel="$(rel_path "$file")"
+  before="$(shasum "$file" | cut -d' ' -f1)"
+  out="$(cd "$PROJECT_DIR" && $pint "$rel" 2>&1)"
+  status=$?
 
-if [[ "$(shasum "$file" | cut -d' ' -f1)" != "$before" ]]; then
-  jq -n --arg msg "pint reformatted $rel. Re-read the file before editing it again." \
-    '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $msg}}'
-fi
+  if [[ $status -ne 0 ]]; then
+    notes="${notes}pint failed on $rel (exit $status):
+$(tail -n 20 <<<"$out")
+"
+  elif [[ "$(shasum "$file" | cut -d' ' -f1)" != "$before" ]]; then
+    notes="${notes}pint reformatted $rel. Re-read the file before editing it again.
+"
+  fi
+done < <(hook_files)
+
+[[ -n "$notes" ]] && emit_context PostToolUse "${notes%$'\n'}"
 exit 0

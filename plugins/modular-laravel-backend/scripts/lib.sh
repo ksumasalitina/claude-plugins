@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Shared helpers for modular-laravel-backend hook scripts. Source, don't execute.
 
-PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"
+PROJECT_DIR="${CLAUDE_PROJECT_DIR:-$(pwd)}"  # agent.sh refines this from the hook payload
+
+# The team rules (rules/team-rules.md without its frontmatter and comment header).
+team_rules() {
+  awk 'NR == 1 && /^---$/ { fm = 1; next } fm && /^---$/ { fm = 0; next } fm { next }
+       /^<!--/ { c = 1 } c { if (/-->$/) c = 0; next } { print }' \
+    "$(dirname "${BASH_SOURCE[0]}")/../rules/team-rules.md"
+}
 
 # True when the current project is a modular Laravel app.
 is_modular_laravel() {

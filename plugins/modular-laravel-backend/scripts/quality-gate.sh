@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Stop: before Claude may say "done", lint and test what changed. On failure exit 2 so Claude keeps
-# working and fixes it.
+# Stop: before the agent may say "done", lint and test what changed. On failure keep the agent working so it
+# fixes it (where the agent allows that; see emit_stop_block in agent.sh).
 #   Lint  (changed PHP files): php -l, pint --test, phpstan/larastan if configured.
 #   Tests: php artisan test for the touched modules/*/Tests (whole Modules suite if files outside
 #          modules/ changed).
@@ -9,11 +9,13 @@
 #   MODULAR_LARAVEL_LINT=0 / MODULAR_LARAVEL_TESTS=0 / MODULAR_LARAVEL_PHPSTAN=0   switch a step off
 set -uo pipefail
 source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/agent.sh"
 
-input="$(cat)"
+read_hook_input "$@"
+hook_event_is Stop || exit 0
 
-# Never loop: if we already blocked once this turn, let Claude stop.
-[[ "$(jq -r '.stop_hook_active // false' <<<"$input")" == "true" ]] && exit 0
+# Never loop: if we already blocked once this turn, let the agent stop.
+[[ "$(jq -r '.stop_hook_active' <<<"$INPUT")" == "true" ]] && exit 0
 
 custom="${MODULAR_LARAVEL_LINT_CMD:-}${MODULAR_LARAVEL_TEST_CMD:-}"
 is_modular_laravel || [[ -n "$custom" ]] || exit 0
@@ -124,10 +126,7 @@ if [[ "${MODULAR_LARAVEL_TESTS:-1}" != "0" ]]; then
 fi
 
 if [[ -n "$failures" ]]; then
-  {
-    echo "Lint/tests failed on the files changed in this repo. Fix them before saying you're done:"
-    echo "$failures"
-  } >&2
-  exit 2
+  emit_stop_block "Lint/tests failed on the files changed in this repo. Fix them before saying you're done:
+$failures"
 fi
 exit 0

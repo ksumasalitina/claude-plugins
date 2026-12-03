@@ -1,6 +1,6 @@
 ---
 name: project-init
-description: Set up a new or existing Laravel repo as a modular Laravel app — nwidart modules + composer merge plugin, modules/ with Base and Support modules, Sentry, Debugbar, Pint, Pest with the Modules testsuite, Larastan, and the team .claude/settings.json. Use when the user asks to init/bootstrap/start a new project, or to bring an existing Laravel repo up to the team's modular structure.
+description: Set up a new or existing Laravel repo as a modular Laravel app — nwidart modules + composer merge plugin, modules/ with Base and Support modules, Sentry, Debugbar, Pint, Pest with the Modules testsuite, Larastan, and the team agent setup (.claude/settings.json, AGENTS.md). Use when the user asks to init/bootstrap/start a new project, or to bring an existing Laravel repo up to the team's modular structure.
 ---
 
 # Initialise a modular Laravel project
@@ -84,9 +84,10 @@ composer require pestphp/pest pestphp/pest-plugin-laravel larastan/larastan --de
   ```
 - Add composer scripts if the reference repo has them (`"lint": "pint --test"`, `"analyse": "phpstan analyse"`, `"test": "php artisan test"`).
 
-## 5. Claude setup for the repo
-- Create `.claude/settings.json` from the plugin README ("Enable in a project"), merged with any existing file.
-- Run the `project-claude-md` skill to write `CLAUDE.md`.
+## 5. Agent setup for the repo
+- Claude Code: create `.claude/settings.json` from the plugin README (the `extraKnownMarketplaces` / `enabledPlugins` block), merged with any existing file.
+- Other agents the team uses: tell the developer how to add the plugin (README, "Other agents"): Grok, Copilot, Codex and Cursor install it as a plugin; Antigravity, Windsurf, Cline and OpenCode need `scripts/install.sh <repo> --agent <id>` from a clone of the plugin repository. Ask before running the installer: it writes files into the repo.
+- Run the `project-claude-md` skill to write `AGENTS.md` and a `CLAUDE.md` that imports it.
 
 ## 6. Verify
 Run all of these and report pass/fail:

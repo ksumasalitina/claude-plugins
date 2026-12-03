@@ -1,0 +1,57 @@
+{
+  "modular-laravel-backend": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "bash ./scripts/project-context.sh --agent antigravity",
+        "timeout": 15
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command|read_file|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./scripts/guard.sh --agent antigravity",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "run_command|call_mcp_tool|mcp_.*(sql|database|query).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./scripts/db-guard.sh --agent antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./scripts/pint-file.sh --agent antigravity",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bash ./scripts/quality-gate.sh --agent antigravity",
+        "timeout": 600
+      },
+      {
+        "type": "command",
+        "command": "bash ./scripts/notify.sh --agent antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}

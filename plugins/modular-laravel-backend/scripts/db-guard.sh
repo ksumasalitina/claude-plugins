@@ -5,15 +5,17 @@
 # - Denies connections to anything but the local dev DB: non-local hosts, ssh tunnels,
 #   DB URLs, artisan --env=production / APP_ENV=production.
 # Extra allowed hosts: MODULAR_LARAVEL_DB_ALLOWED_HOSTS="db.local other-host" (space separated).
+# Works for every agent: agent.sh reads its payload and answers in its format.
 set -uo pipefail
+source "$(dirname "$0")/lib.sh"
+source "$(dirname "$0")/agent.sh"
 
-input="$(cat)"
-tool="$(jq -r '.tool_name // empty' <<<"$input")"
+read_hook_input "$@"
+hook_event_is PreToolUse || exit 0
+tool="$(hook_tool)"
 
 decide() { # $1 = deny|ask, $2 = reason
-  jq -n --arg d "$1" --arg r "$2" \
-    '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: $d, permissionDecisionReason: $r}}'
-  exit 0
+  if [[ "$1" == "ask" ]]; then emit_ask "$2"; else emit_deny "$2"; fi
 }
 
 local_hosts=" localhost 127.0.0.1 ::1 0.0.0.0 mysql mariadb pgsql postgres postgresql redis sqlite host.docker.internal ${MODULAR_LARAVEL_DB_ALLOWED_HOSTS:-} "
@@ -43,7 +45,7 @@ remote_url_host() {
 
 case "$tool" in
   Bash)
-    cmd="$(jq -r '.tool_input.command // empty' <<<"$input")"
+    cmd="$(hook_field command)"
     db_client='(^|[;&|({[:space:]/"'"'"'])(mysql|mariadb|mysqldump|mariadb-dump|mysqladmin|psql|pg_dump|pg_restore|sqlite3|redis-cli|mongosh|mongo)([[:space:]]|$)|artisan[[:space:]]+(tinker|db([[:space:]]|$)|db:)|sail[[:space:]]+(mysql|mariadb|psql|redis|tinker)'
     talks_to_db=false
     grep -qE "$db_client" <<<"$cmd" && talks_to_db=true
@@ -76,8 +78,10 @@ case "$tool" in
     fi
     ;;
   mcp__*)
-    # Database MCP tools (e.g. PhpStorm execute_sql_query / create_database_connection).
-    payload="$(jq -c '.tool_input // {}' <<<"$input")"
+    # Database MCP tools only (e.g. PhpStorm execute_sql_query / create_database_connection). Agents whose
+    # MCP hook has no tool-name matcher (Cursor) send every MCP call here.
+    grep -qiE 'sql|database|query|(^|_)db(_|$)' <<<"$tool" || exit 0
+    payload="$(jq -c '.tool_input // {}' <<<"$INPUT")"
     if destructive_sql "$(jq -r '[.. | strings] | join("\n")' <<<"$payload")"; then
       decide deny "Database guard: DROP / TRUNCATE through $tool is blocked. Write a migration with a down() instead, or let the developer run it."
     fi

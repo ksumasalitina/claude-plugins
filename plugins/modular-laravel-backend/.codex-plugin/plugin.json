@@ -1,0 +1,35 @@
+{
+  "name": "modular-laravel-backend",
+  "version": "0.4.0",
+  "description": "Backend toolkit for modular Laravel apps: project init, module/entity/Filament/API-endpoint scaffolding and safe-migration skills, pint + lint/test gate hooks, database guard, desktop notifications, team guardrails (no .env, no commit/push, ask before dependencies), automation suggestions and convention and API reviewers.",
+  "author": {
+    "name": "Backend team"
+  },
+  "homepage": "https://github.com/ksumasalitina/claude-plugins",
+  "repository": "https://github.com/ksumasalitina/claude-plugins",
+  "keywords": [
+    "laravel",
+    "nwidart",
+    "filament",
+    "pint",
+    "pest"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
+  "interface": {
+    "displayName": "Modular Laravel backend",
+    "shortDescription": "Team toolkit for modular Laravel apps",
+    "longDescription": "Backend toolkit for modular Laravel apps: project init, module/entity/Filament/API-endpoint scaffolding and safe-migration skills, pint + lint/test gate hooks, database guard, desktop notifications, team guardrails (no .env, no commit/push, ask before dependencies), automation suggestions and convention and API reviewers.",
+    "developerName": "Backend team",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Add a new module",
+      "Add an API endpoint to a module",
+      "Get this change ready for a PR"
+    ]
+  }
+}

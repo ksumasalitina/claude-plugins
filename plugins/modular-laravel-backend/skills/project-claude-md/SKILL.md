@@ -1,11 +1,18 @@
 ---
 name: project-claude-md
-description: Create or refresh a project CLAUDE.md for a modular Laravel repo, modelled on a good existing team CLAUDE.md (commands, module loading, tenancy/permissions, entity conventions, business-critical areas, gotchas). Use when a repo has no CLAUDE.md or it is outdated.
+description: Create or refresh a modular Laravel repo's agent instructions (AGENTS.md, plus CLAUDE.md / GEMINI.md that import it), modelled on a good existing team file (commands, module loading, tenancy/permissions, entity conventions, business-critical areas, gotchas). Use when a repo has no CLAUDE.md or AGENTS.md, or it is outdated.
 ---
 
-# Project CLAUDE.md
+# Project agent instructions (AGENTS.md / CLAUDE.md)
 
-Goal: a CLAUDE.md that tells Claude what is **specific to this repo**. Team-wide conventions already come from the modular-laravel-backend plugin (skills, SessionStart hook), so don't repeat them at length; link to the skills instead.
+Goal: one instructions file that tells the coding agent what is **specific to this repo**. Team-wide conventions already come from the modular-laravel-backend plugin (skills, team rules, SessionStart hook), so don't repeat them at length; link to the skills instead.
+
+## Which file
+Different agents read different files: Claude Code reads `CLAUDE.md`; Codex, Cursor, Copilot, OpenCode, Grok, Windsurf, Cline and Antigravity read `AGENTS.md` (Antigravity also `GEMINI.md`). Keep the content in one place:
+- **No file yet**: write `AGENTS.md`, and a `CLAUDE.md` whose only line is `@AGENTS.md` (Claude Code imports it).
+- **Only `CLAUDE.md` exists**: update it in place. Offer to move its content to `AGENTS.md` with the `@AGENTS.md` line left in `CLAUDE.md` if the team uses other agents; don't move it unasked.
+- **Both exist**: update the one with the content; leave the import as it is.
+Never duplicate the text in two files. If `install.sh` added a `<!-- modular-laravel:start -->` block to `AGENTS.md`, leave that block alone and write outside it.
 
 ## Gather (read-only, never open `.env*`)
 - `composer.json` (Laravel/PHP/Filament/Livewire versions, notable packages), `package.json` scripts, `docker-compose.yml`/`compose.yaml` services.
@@ -22,4 +29,4 @@ Goal: a CLAUDE.md that tells Claude what is **specific to this repo**. Team-wide
 5. **Business-critical areas**: money flows, formulas, external integrations (webhooks, gateways), jobs needing workers.
 6. **Gotchas**: caches that freeze config/routes, stale seeders/factories, legacy files that look live but aren't.
 
-If the user points to a sibling repo with a good CLAUDE.md, use it as the reference for tone and density. Aim for: concrete paths, class names and commands, no generic advice. If a CLAUDE.md exists, update it in place and keep correct content.
+Write it for any agent: no agent-specific tool names or slash commands. If the user points to a sibling repo with a good instructions file, use it as the reference for tone and density. Aim for: concrete paths, class names and commands, no generic advice. If the file exists, update it in place and keep correct content.
